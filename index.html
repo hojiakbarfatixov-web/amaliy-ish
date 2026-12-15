@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FATI — Цифровая архитектура нового поколения</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#050507',
+                        surface: '#0B0B10',
+                        violet: {
+                            950: '#190B33',
+                            600: '#7C3AED',
+                            500: '#8B5CF6',
+                            400: '#A855F7',
+                            300: '#C084FC',
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 6s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #050507;
+            color: #F8FAFC;
+            overflow-x: hidden;
+        }
+        /* Стеклянные панели и кастомные свечения */
+        .glass-panel {
+            background: rgba(11, 11, 16, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(168, 85, 247, 0.16);
+        }
+        .bento-card {
+            position: relative;
+            background: linear-gradient(145deg, rgba(16, 16, 24, 0.9), rgba(8, 8, 12, 0.95));
+            border: 1px solid rgba(168, 85, 247, 0.18);
+            overflow: hidden;
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
+        }
+        .bento-card:hover {
+            border-color: rgba(192, 132, 252, 0.55);
+            transform: translateY(-2px);
+        }
+        .bento-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(168, 85, 247, 0.14), transparent 40%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+        .bento-card:hover::before {
+            opacity: 1;
+        }
+        .text-gradient {
+            background: linear-gradient(135deg, #FFFFFF 0%, #E9D5FF 45%, #A855F7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .glow-btn {
+            background: linear-gradient(135deg, #7C3AED 0%, #A855F7 100%);
+            box-shadow: 0 0 25px rgba(139, 92, 246, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            transition: all 0.25s ease;
+        }
+        .glow-btn:hover {
+            box-shadow: 0 0 40px rgba(168, 85, 247, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+            transform: translateY(-1px);
+        }
+        /* Стилизация ползунков калькулятора */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: rgba(168, 85, 247, 0.2);
+            height: 6px;
+            border-radius: 999px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #A855F7;
+            border: 2px solid #FFFFFF;
+            box-shadow: 0 0 15px rgba(168, 85, 247, 0.9);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        /* Скроллбар */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #050507;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2E1065;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #7C3AED;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-purple-600 selection:text-white">
+
+    <!-- Динамический курсор-прожектор по странице -->
+    <div id="cursor-glow" class="pointer-events-none fixed inset-0 z-30 transition-opacity duration-300" style="background: radial-gradient(650px at 50% 50%, rgba(124, 58, 237, 0.08), transparent 80%);"></div>
+
+    <!-- Навигация -->
+    <header class="fixed top-0 left-0 right-0 z-50 glass-panel border-b border-purple-500/15">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <a href="#" class="flex items-center gap-3 group">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-violet-950 border border-purple-400/40 flex items-center justify-center shadow-[0_0_20px_rgba(168,85,247,0.4)] group-hover:shadow-[0_0_30px_rgba(168,85,247,0.75)] transition-all">
+                    <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-xl font-extrabold tracking-widest text-white">FATI</span>
+                    <span class="text-[10px] font-mono uppercase tracking-[0.25em] text-purple-400">Enterprise Core</span>
+                </div>
+            </a>
+
+            <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-300">
+                <a href="#ecosystem" class="hover:text-purple-400 transition-colors">Экосистема</a>
+                <a href="#architecture" class="hover:text-purple-400 transition-colors">Архитектура</a>
+                <a href="#cases" class="hover:text-purple-400 transition-colors">Кейсы</a>
+                <a href="#calculator" class="hover:text-purple-400 transition-colors">Стоимость</a>
+                <a href="#terminal" class="hover:text-purple-400 transition-colors">FATI AI</a>
+            </nav>
+
+            <div class="flex items-center gap-4">
+                <span class="hidden lg:inline-flex items-center gap-2 text-xs font-mono text-purple-300 bg-purple-950/60 border border-purple-500/30 px-3 py-1.5 rounded-full">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    SLA 99.99%
+                </span>
+                <a href="#contact" class="glow-btn text-white text-sm font-semibold px-5 py-2.5 rounded-xl">
+                    Обсудить проект
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- HERO СЕКЦИЯ С ИНТЕРАКТИВНЫМ CANVAS -->
+    <section class="relative min-h-screen flex items-center pt-20 overflow-hidden">
+        <canvas id="neural-canvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-65"></canvas>
+        
+        <!-- Фоновые неоновые пятна -->
+        <div class="absolute top-1/4 -left-32 w-96 h-96 bg-purple-600/20 rounded-full blur-[128px] pointer-events-none"></div>
+        <div class="absolute bottom-1/4 -right-32 w-[30rem] h-[30rem] bg-violet-800/20 rounded-full blur-[150px] pointer-events-none"></div>
+
+        <div class="relative z-10 max-w-7xl mx-auto px-6 py-20 grid lg:grid-cols-12 gap-12 items-center">
+            <div class="lg:col-span-7 space-y-8">
+                <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-purple-950/50 border border-purple-500/30 text-xs font-mono text-purple-300">
+                    <span class="px-2 py-0.5 rounded bg-purple-600 text-white font-semibold">v4.2 RELEASE</span>
+                    <span>High-Load Web, AI & Fintech Engineering</span>
+                </div>
+
+                <h1 class="text-5xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight leading-[1.08] text-gradient">
+                    Создаем цифровые флагманы уровня Enterprise.
+                </h1>
+
+                <p class="text-lg sm:text-xl text-slate-400 max-w-2xl leading-relaxed">
+                    <strong class="text-white">FATI</strong> — инженерная студия полного цикла с 15-летним опытом проектирования отказоустойчивых систем, AI-платформ и премиальных веб-продуктов с окупаемостью в первый квартал.
+                </p>
+
+                <div class="flex flex-wrap items-center gap-4 pt-2">
+                    <a href="#calculator" class="glow-btn text-white font-semibold px-8 py-4 rounded-xl flex items-center gap-2.5 text-base">
+                        <span>Рассчитать бюджет</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+                    </a>
+                    <a href="#cases" class="px-8 py-4 rounded-xl bg-white/5 hover:bg-white/10 border border-purple-500/25 text-white font-semibold transition-all text-base">
+                        Смотреть кейсы
+                    </a>
+                </div>
+
+                <!-- Метрики доверия -->
+                <div class="grid grid-cols-3 gap-6 pt-8 border-t border-purple-500/15">
+                    <div>
+                        <div class="text-3xl font-extrabold text-white">15+</div>
+                        <div class="text-xs font-mono uppercase tracking-wider text-slate-400 mt-1">Лет в продакшене</div>
+                    </div>
+                    <div>
+                        <div class="text-3xl font-extrabold text-purple-400">< 45 мс</div>
+                        <div class="text-xs font-mono uppercase tracking-wider text-slate-400 mt-1">Отклик API систем</div>
+                    </div>
+                    <div>
+                        <div class="text-3xl font-extrabold text-white">$140M+</div>
+                        <div class="text-xs font-mono uppercase tracking-wider text-slate-400 mt-1">Оборот клиентов FATI</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Правая карточка с живой телеметрией -->
+            <div class="lg:col-span-5">
+                <div class="glass-panel rounded-3xl p-6 sm:p-8 border border-purple-500/30 shadow-[0_0_60px_rgba(124,58,237,0.18)] animate-float">
+                    <div class="flex items-center justify-between pb-5 border-b border-purple-500/15">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-rose-500/80"></span>
+                            <span class="w-3 h-3 rounded-full bg-amber-400/80"></span>
+                            <span class="w-3 h-3 rounded-full bg-emerald-400/80"></span>
+                        </div>
+                        <span class="text-xs font-mono text-purple-300">fati-core-cluster // eu-central</span>
+                    </div>
+
+                    <div class="py-6 space-y-5 font-mono text-xs">
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-400">Архитектурный стек:</span>
+                            <span class="text-purple-300 font-semibold">Next.js / Rust / Go / K8s</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-400">Пропускная способность:</span>
+                            <span class="text-emerald-400 font-semibold">125,000 req/sec</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-400">Безопасность периметра:</span>
+                            <span class="text-purple-300 font-semibold">Zero-Trust + SOC2</span>
+                        </div>
+
+                        <!-- Прогресс-бары нагрузки -->
+                        <div class="space-y-3 pt-2">
+                            <div>
+                                <div class="flex justify-between text-[11px] mb-1">
+                                    <span class="text-slate-400">Neural Inference Engine</span>
+                                    <span class="text-purple-400">98.4% efficiency</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-purple-950 rounded-full overflow-hidden">
+                                    <div class="h-full bg-gradient-to-r from-purple-600 to-fuchsia-400 w-[98%]"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[11px] mb-1">
+                                    <span class="text-slate-400">Edge CDN Caching</span>
+                                    <span class="text-purple-400">99.9% hit ratio</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-purple-950 rounded-full overflow-hidden">
+                                    <div class="h-full bg-gradient-to-r from-violet-500 to-purple-300 w-[99%]"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-purple-950/40 border border-purple-500/20 flex items-center justify-between">
+                        <div>
+                            <div class="text-xs text-slate-400">Стартовый пакет разработки</div>
+                            <div class="text-xl font-bold text-white">$10,000 <span class="text-xs font-normal text-purple-300">/ под ключ</span></div>
+                        </div>
+                        <a href="#calculator" class="px-4 py-2 rounded-lg bg-purple-600/30 hover:bg-purple-600/50 border border-purple-400/40 text-xs font-semibold text-purple-200 transition-colors">
+                            Конфигуратор →
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- BENTO-СЕТКА ЭКОСИСТЕМЫ FATI -->
+    <section id="ecosystem" class="py-24 relative">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="max-w-3xl mb-16">
+                <span class="text-xs font-mono uppercase tracking-[0.25em] text-purple-400">Инженерное превосходство</span>
+                <h2 class="text-3xl sm:text-5xl font-extrabold text-white mt-3 tracking-tight">
+                    Экосистема решений <span class="text-purple-400">FATI</span>
+                </h2>
+                <p class="text-slate-400 mt-4 text-lg">
+                    Мы не используем шаблоны. Каждый модуль проектируется под пиковые нагрузки, максимальную конверсию и мгновенное масштабирование.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+                <!-- Карточка 1 -->
+                <div class="bento-card md:col-span-7 rounded-3xl p-8 flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-purple-400 mb-6">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                        </div>
+                        <h3 class="text-2xl font-bold text-white mb-3">High-Load Web & SaaS Платформы</h3>
+                        <p class="text-slate-400 leading-relaxed">
+                            Проектируем сложные клиентские порталы, B2B-маркетплейсы и личные кабинеты с микросервисной архитектурой. Мгновенная загрузка интерфейса и безупречный UX на любых устройствах.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 mt-8">
+                        <span class="px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-purple-300">React / Next.js</span>
+                        <span class="px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-purple-300">TypeScript</span>
+                        <span class="px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-purple-300">GraphQL</span>
+                        <span class="px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-purple-300">PostgreSQL</span>
+                    </div>
+                </div>
+
+                <!-- Карточка 2 -->
+                <div class="bento-card md:col-span-5 rounded-3xl p-8 flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-purple-400 mb-6">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                        </div>
+                        <h3 class="text-2xl font-bold text-white mb-3">AI-Автоматизация и LLM</h3>
+                        <p class="text-slate-400 leading-relaxed">
+                            Внедряем кастомных AI-агентов, RAG-поиск по корпоративным базам знаний и интеллектуальную аналитику продаж прямо в контур вашего бизнеса.
+                        </p>
+                    </div>
+                    <div class="mt-8 pt-4 border-t border-purple-500/15 flex items-center justify-between text-xs font-mono text-purple-300">
+                        <span>Снижение операционных затрат</span>
+                        <span class="text-emerald-400 font-bold">-64%</span>
+                    </div>
+                </div>
+
+                <!-- Карточка 3 -->
+                <div class="bento-card md:col-span-5 rounded-3xl p-8 flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-purple-400 mb-6">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                        </div>
+                        <h3 class="text-2xl font-bold text-white mb-3">Fintech & Платежные шлюзы</h3>
+                        <p class="text-slate-400 leading-relaxed">
+                            Интеграция мультивалютного эквайринга, крипто-процессинга, биллинга подписок и антифрод-мониторинга в реальном времени.
+                        </p>
+                    </div>
+                    <div class="mt-8 pt-4 border-t border-purple-500/15 flex items-center justify-between text-xs font-mono text-purple-300">
+                        <span>Шифрование данных</span>
+                        <span class="text-white font-bold">AES-256-GCM</span>
+                    </div>
+                </div>
+
+                <!-- Карточка 4 -->
+                <div class="bento-card md:col-span-7 rounded-3xl p-8 flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-purple-400 mb-6">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/></svg>
+                        </div>
+                        <h3 class="text-2xl font-bold text-white mb-3">Дизайн-системы уровня Awwwards</h3>
+                        <p class="text-slate-400 leading-relaxed">
+                            Создаем визуальный язык бренда, который выделяет компанию среди конкурентов. Собственные UI-киты, интерактивная 3D-графика и психология высоких продаж в каждом экране.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 mt-8">
+                        <span class="px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-purple-300">UI/UX Research</span>
+                        <span class="px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-purple-300">Design Tokens</span>
+                        <span class="px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-purple-300">Motion Design</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- КАЛЬКУЛЯТОР СТОИМОСТИ РАЗРАБОТКИ ($10,000 BENCHMARK) -->
+    <section id="calculator" class="py-24 relative bg-[#08080C] border-y border-purple-500/15">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="text-center max-w-3xl mx-auto mb-16">
+                <span class="text-xs font-mono uppercase tracking-[0.25em] text-purple-400">Прозрачная смета</span>
+                <h2 class="text-3xl sm:text-5xl font-extrabold text-white mt-3">
+                    Конфигуратор проекта <span class="text-purple-400">FATI</span>
+                </h2>
+                <p class="text-slate-400 mt-4">
+                    Настройте параметры вашей будущей системы. Базовый флагманский пакет «Enterprise Core» стартует от <span class="text-white font-semibold">$10,000</span>.
+                </p>
+            </div>
+
+            <div class="grid lg:grid-cols-12 gap-8 items-start">
+                <!-- Левая панель настроек -->
+                <div class="lg:col-span-7 glass-panel rounded-3xl p-8 space-y-8">
+                    <div>
+                        <label class="block text-sm font-semibold text-white mb-4">1. Тип цифровой платформы</label>
+                        <div class="grid sm:grid-cols-3 gap-3" id="platform-selector">
+                            <button type="button" data-price="6500" data-weeks="4" class="calc-type-btn p-4 rounded-2xl border border-purple-500/25 bg-white/5 text-left hover:border-purple-400 transition-all">
+                                <div class="text-xs font-mono text-purple-400">START</div>
+                                <div class="font-bold text-white mt-1">Флагманский сайт</div>
+                                <div class="text-xs text-slate-400 mt-1">$6,500</div>
+                            </button>
+                            <button type="button" data-price="10000" data-weeks="6" class="calc-type-btn active p-4 rounded-2xl border-2 border-purple-500 bg-purple-950/50 text-left transition-all shadow-[0_0_25px_rgba(168,85,247,0.25)]">
+                                <div class="text-xs font-mono text-purple-300">POPULAR • $10K</div>
+                                <div class="font-bold text-white mt-1">Enterprise Платформа</div>
+                                <div class="text-xs text-purple-200 mt-1">$10,000</div>
+                            </button>
+                            <button type="button" data-price="16500" data-weeks="10" class="calc-type-btn p-4 rounded-2xl border border-purple-500/25 bg-white/5 text-left hover:border-purple-400 transition-all">
+                                <div class="text-xs font-mono text-purple-400">SCALE</div>
+                                <div class="font-bold text-white mt-1">SaaS / Экосистема</div>
+                                <div class="text-xs text-slate-400 mt-1">$16,500</div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-sm font-semibold text-white mb-3">
+                            <span>2. Количество уникальных экранов и модулей</span>
+                            <span id="screens-val" class="font-mono text-purple-400">12 экранов</span>
+                        </div>
+                        <input type="range" id="screens-range" min="5" max="30" value="12" class="w-full">
+                        <div class="flex justify-between text-xs font-mono text-slate-500 mt-2">
+                            <span>5 (MVP)</span>
+                            <span>12 (Стандарт $10k)</span>
+                            <span>30 (Корпорация)</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-white mb-4">3. Дополнительные инженерные модули</label>
+                        <div class="grid sm:grid-cols-2 gap-3">
+                            <label class="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-purple-500/20 cursor-pointer hover:border-purple-400/50 transition-all">
+                                <div class="flex items-center gap-3">
+                                    <input type="checkbox" class="addon-check w-4 h-4 accent-purple-500" data-price="2500" data-weeks="2">
+                                    <span class="text-sm text-slate-200">AI-ассистент / LLM</span>
+                                </div>
+                                <span class="text-xs font-mono text-purple-400">+$2,500</span>
+                            </label>
+                            <label class="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-purple-500/20 cursor-pointer hover:border-purple-400/50 transition-all">
+                                <div class="flex items-center gap-3">
+                                    <input type="checkbox" class="addon-check w-4 h-4 accent-purple-500" data-price="1800" data-weeks="1">
+                                    <span class="text-sm text-slate-200">Платежный шлюз</span>
+                                </div>
+                                <span class="text-xs font-mono text-purple-400">+$1,800</span>
+                            </label>
+                            <label class="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-purple-500/20 cursor-pointer hover:border-purple-400/50 transition-all">
+                                <div class="flex items-center gap-3">
+                                    <input type="checkbox" class="addon-check w-4 h-4 accent-purple-500" data-price="2000" data-weeks="1">
+                                    <span class="text-sm text-slate-200">3D WebGL / Анимации</span>
+                                </div>
+                                <span class="text-xs font-mono text-purple-400">+$2,000</span>
+                            </label>
+                            <label class="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-purple-500/20 cursor-pointer hover:border-purple-400/50 transition-all">
+                                <div class="flex items-center gap-3">
+                                    <input type="checkbox" class="addon-check w-4 h-4 accent-purple-500" data-price="1500" data-weeks="1">
+                                    <span class="text-sm text-slate-200">CRM / ERP Интеграция</span>
+                                </div>
+                                <span class="text-xs font-mono text-purple-400">+$1,500</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Правая карточка с итогом -->
+                <div class="lg:col-span-5 glass-panel rounded-3xl p-8 border border-purple-500/40 shadow-[0_0_50px_rgba(124,58,237,0.2)]">
+                    <div class="text-xs font-mono uppercase tracking-widest text-purple-400">Инвестиционная оценка</div>
+                    <div class="mt-4 flex items-baseline gap-3">
+                        <span id="total-price" class="text-5xl font-extrabold text-white">$10,000</span>
+                        <span class="text-sm text-slate-400">фиксировано в договоре</span>
+                    </div>
+
+                    <div class="mt-6 p-4 rounded-2xl bg-purple-950/50 border border-purple-500/25 space-y-2 text-sm">
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Срок запуска в продакшн:</span>
+                            <span id="total-weeks" class="font-mono font-bold text-white">6 недель</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Выделенная команда:</span>
+                            <span class="font-mono text-purple-300">Lead Arch, 2 Senior, UI/UX</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Гарантийная поддержка:</span>
+                            <span class="font-mono text-emerald-400">12 месяцев 24/7</span>
+                        </div>
+                    </div>
+
+                    <ul class="mt-6 space-y-3 text-sm text-slate-300">
+                        <li class="flex items-center gap-2.5">
+                            <svg class="w-4 h-4 text-purple-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                            Передача 100% прав на исходный код и дизайн
+                        </li>
+                        <li class="flex items-center gap-2.5">
+                            <svg class="w-4 h-4 text-purple-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                            Поэтапная оплата по спринтам (каждые 2 недели)
+                        </li>
+                        <li class="flex items-center gap-2.5">
+                            <svg class="w-4 h-4 text-purple-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                            SEO-оптимизация и Google PageSpeed 98+
+                        </li>
+                    </ul>
+
+                    <a href="#contact" class="glow-btn w-full mt-8 py-4 rounded-xl text-white font-bold text-center block">
+                        Зафиксировать смету и начать
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ПОРТФОЛИО КЕЙСОВ -->
+    <section id="cases" class="py-24">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-14 gap-6">
+                <div>
+                    <span class="text-xs font-mono uppercase tracking-[0.25em] text-purple-400">Доказанная эффективность</span>
+                    <h2 class="text-3xl sm:text-5xl font-extrabold text-white mt-3">Избранные кейсы <span class="text-purple-400">FATI</span></h2>
+                </div>
+                <div class="flex flex-wrap gap-2" id="case-filters">
+                    <button data-filter="all" class="filter-btn active px-4 py-2 rounded-xl bg-purple-600 text-white text-xs font-semibold transition-all">Все проекты</button>
+                    <button data-filter="fintech" class="filter-btn px-4 py-2 rounded-xl bg-white/5 text-slate-300 hover:bg-white/10 text-xs font-semibold transition-all">Fintech</button>
+                    <button data-filter="ai" class="filter-btn px-4 py-2 rounded-xl bg-white/5 text-slate-300 hover:bg-white/10 text-xs font-semibold transition-all">AI & SaaS</button>
+                </div>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8" id="cases-grid">
+                <!-- Кейс 1 -->
+                <div class="case-item bento-card rounded-3xl p-7 flex flex-col justify-between" data-category="fintech">
+                    <div>
+                        <div class="h-44 rounded-2xl bg-gradient-to-br from-purple-900/60 via-obsidian to-violet-950/80 border border-purple-500/20 p-5 flex flex-col justify-between mb-6">
+                            <span class="self-start px-2.5 py-1 rounded-md bg-purple-500/20 border border-purple-400/30 text-[10px] font-mono text-purple-300">FINTECH CORE</span>
+                            <div class="font-mono text-2xl font-bold text-white">+310% <span class="text-xs font-normal text-purple-300">конверсия</span></div>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">VortexPay Institutional</h3>
+                        <p class="text-sm text-slate-400 mt-2 leading-relaxed">
+                            Крипто-фиатный шлюз для B2B-расчетов с мгновенным комплаенсом и аналитическим терминалом.
+                        </p>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-purple-500/15 flex justify-between items-center text-xs font-mono">
+                        <span class="text-slate-400">Бюджет: $12,000</span>
+                        <span class="text-purple-400">7 недель</span>
+                    </div>
+                </div>
+
+                <!-- Кейс 2 -->
+                <div class="case-item bento-card rounded-3xl p-7 flex flex-col justify-between" data-category="ai">
+                    <div>
+                        <div class="h-44 rounded-2xl bg-gradient-to-br from-fuchsia-950/60 via-obsidian to-purple-900/60 border border-purple-500/20 p-5 flex flex-col justify-between mb-6">
+                            <span class="self-start px-2.5 py-1 rounded-md bg-purple-500/20 border border-purple-400/30 text-[10px] font-mono text-purple-300">AI PLATFORM</span>
+                            <div class="font-mono text-2xl font-bold text-white">1.4M <span class="text-xs font-normal text-purple-300">запросов/день</span></div>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">Synthetix Legal AI</h3>
+                        <p class="text-sm text-slate-400 mt-2 leading-relaxed">
+                            Корпоративная нейросеть для автоматического аудита контрактов и генерации юридических заключений.
+                        </p>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-purple-500/15 flex justify-between items-center text-xs font-mono">
+                        <span class="text-slate-400">Бюджет: $14,500</span>
+                        <span class="text-purple-400">8 недель</span>
+                    </div>
+                </div>
+
+                <!-- Кейс 3 -->
+                <div class="case-item bento-card rounded-3xl p-7 flex flex-col justify-between" data-category="fintech">
+                    <div>
+                        <div class="h-44 rounded-2xl bg-gradient-to-br from-violet-950/80 via-obsidian to-indigo-950/60 border border-purple-500/20 p-5 flex flex-col justify-between mb-6">
+                            <span class="self-start px-2.5 py-1 rounded-md bg-purple-500/20 border border-purple-400/30 text-[10px] font-mono text-purple-300">ENTERPRISE PORTAL</span>
+                            <div class="font-mono text-2xl font-bold text-white">$10,000 <span class="text-xs font-normal text-purple-300">под ключ</span></div>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">Aether Real Estate</h3>
+                        <p class="text-sm text-slate-400 mt-2 leading-relaxed">
+                            Инвестиционная платформа элитной недвижимости с интерактивной 3D-картой доходности объектов.
+                        </p>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-purple-500/15 flex justify-between items-center text-xs font-mono">
+                        <span class="text-slate-400">Бюджет: $10,000</span>
+                        <span class="text-purple-400">6 недель</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ИНТЕРАКТИВНЫЙ AI-ТЕРМИНАЛ FATI -->
+    <section id="terminal" class="py-20 bg-[#08080C] border-t border-purple-500/15">
+        <div class="max-w-4xl mx-auto px-6">
+            <div class="text-center mb-10">
+                <span class="text-xs font-mono uppercase tracking-[0.25em] text-purple-400">Interactive Architecture Console</span>
+                <h2 class="text-3xl font-extrabold text-white mt-2">Спросите архитектора <span class="text-purple-400">FATI AI</span></h2>
+            </div>
+
+            <div class="glass-panel rounded-3xl overflow-hidden border border-purple-500/35 shadow-[0_0_50px_rgba(124,58,237,0.15)]">
+                <div class="bg-purple-950/40 px-6 py-3.5 border-b border-purple-500/20 flex items-center justify-between">
+                    <span class="text-xs font-mono text-purple-300">fati@architect-node:~# interactive-shell</span>
+                    <span class="text-[11px] font-mono text-emerald-400">ONLINE</span>
+                </div>
+                <div id="terminal-output" class="p-6 h-64 overflow-y-auto font-mono text-xs sm:text-sm space-y-3 text-slate-300">
+                    <div class="text-purple-400">[SYSTEM]: Добро пожаловать в архитектурную консоль FATI. Выберите быстрый вопрос ниже или введите свой запрос.</div>
+                </div>
+                <div class="p-4 bg-obsidian/80 border-t border-purple-500/20 flex flex-wrap gap-2">
+                    <button type="button" onclick="askTerminal('stack')" class="px-3 py-1.5 rounded-lg bg-purple-600/20 hover:bg-purple-600/40 border border-purple-500/30 text-xs font-mono text-purple-200 transition-colors">
+                        > Какой стек за $10,000?
+                    </button>
+                    <button type="button" onclick="askTerminal('security')" class="px-3 py-1.5 rounded-lg bg-purple-600/20 hover:bg-purple-600/40 border border-purple-500/30 text-xs font-mono text-purple-200 transition-colors">
+                        > Как защищены данные?
+                    </button>
+                    <button type="button" onclick="askTerminal('timeline')" class="px-3 py-1.5 rounded-lg bg-purple-600/20 hover:bg-purple-600/40 border border-purple-500/30 text-xs font-mono text-purple-200 transition-colors">
+                        > Этапы запуска за 6 недель
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ФОРМА ЗАЯВКИ И ФУТЕР -->
+    <section id="contact" class="py-24 relative">
+        <div class="max-w-5xl mx-auto px-6">
+            <div class="glass-panel rounded-3xl p-8 sm:p-12 border border-purple-500/30 relative overflow-hidden">
+                <div class="absolute -top-24 -right-24 w-72 h-72 bg-purple-600/25 rounded-full blur-[100px] pointer-events-none"></div>
+
+                <div class="grid md:grid-cols-2 gap-10 items-center relative z-10">
+                    <div>
+                        <span class="text-xs font-mono uppercase tracking-[0.25em] text-purple-400">Прямой контакт</span>
+                        <h2 class="text-3xl sm:text-4xl font-extrabold text-white mt-3">
+                            Готовы запустить проект с <span class="text-purple-400">FATI</span>?
+                        </h2>
+                        <p class="text-slate-400 mt-4 leading-relaxed">
+                            Оставьте заявку — ведущий архитектор проведет технический аудит вашей задачи и подготовит дорожную карту в течение 2 часов.
+                        </p>
+                        <div class="mt-8 space-y-3 text-sm font-mono text-slate-300">
+                            <div>EMAIL: <span class="text-purple-400">architect@fati.systems</span></div>
+                            <div>TELEGRAM: <span class="text-purple-400">@fati_enterprise</span></div>
+                        </div>
+                    </div>
+
+                    <form id="lead-form" class="space-y-4">
+                        <div>
+                            <input type="text" required placeholder="Ваше имя или компания" class="w-full px-4 py-3.5 rounded-xl bg-obsidian/90 border border-purple-500/25 text-white placeholder-slate-500 focus:outline-none focus:border-purple-400 transition-colors">
+                        </div>
+                        <div>
+                            <input type="text" required placeholder="Telegram, WhatsApp или Email" class="w-full px-4 py-3.5 rounded-xl bg-obsidian/90 border border-purple-500/25 text-white placeholder-slate-500 focus:outline-none focus:border-purple-400 transition-colors">
+                        </div>
+                        <div>
+                            <textarea rows="3" placeholder="Кратко опишите задачу (например: платформа под ключ, бюджет $10,000)" class="w-full px-4 py-3.5 rounded-xl bg-obsidian/90 border border-purple-500/25 text-white placeholder-slate-500 focus:outline-none focus:border-purple-400 transition-colors"></textarea>
+                        </div>
+                        <button type="submit" class="glow-btn w-full py-4 rounded-xl text-white font-bold text-base">
+                            Отправить запрос архитектору
+                        </button>
+                        <p id="form-status" class="text-xs font-mono text-emerald-400 hidden text-center pt-2">
+                            ✓ Заявка принята в обработку кластером FATI. Свяжемся в течение 15 минут.
+                        </p>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="border-t border-purple-500/15 py-10 text-center text-xs font-mono text-slate-500">
+        <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="text-white font-bold tracking-widest">FATI SYSTEMS © 2026</div>
+            <div>ENGINEERED WITH PRECISION • OBSIDIAN & NEON VIOLET EDITION</div>
+        </div>
+    </footer>
+
+    <!-- ВСТРОЕННЫЙ JAVASCRIPT ДЛЯ ИНТЕРАКТИВА -->
+    <script>
+        // 1. Эффект прожектора курсора по странице и карточкам Bento
+        const cursorGlow = document.getElementById('cursor-glow');
+        document.addEventListener('mousemove', (e) => {
+            cursorGlow.style.background = `radial-gradient(650px at ${e.clientX}px ${e.clientY}px, rgba(139, 92, 246, 0.11), transparent 80%)`;
+            document.querySelectorAll('.bento-card').forEach(card => {
+                const rect = card.getBoundingClientRect();
+                card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+                card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+            });
+        });
+
+        // 2. Нейронная сеть на HTML5 Canvas в Hero-секции
+        const canvas = document.getElementById('neural-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 0.45;
+                this.vy = (Math.random() - 0.5) * 0.45;
+                this.radius = Math.random() * 1.8 + 0.6;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(168, 85, 247, 0.7)';
+                ctx.fill();
+            }
+        }
+
+        for (let i = 0; i < 65; i++) particles.push(new Particle());
+
+        function animateCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 140) {
+                        ctx.beginPath();
+                        ctx.strokeStyle = `rgba(139, 92, 246, ${0.22 * (1 - dist / 140)})`;
+                        ctx.lineWidth = 0.8;
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+            requestAnimationFrame(animateCanvas);
+        }
+        animateCanvas();
+
+        // 3. Интерактивный калькулятор сметы FATI
+        let basePrice = 10000;
+        let baseWeeks = 6;
+        const screensRange = document.getElementById('screens-range');
+        const screensVal = document.getElementById('screens-val');
+        const totalPriceEl = document.getElementById('total-price');
+        const totalWeeksEl = document.getElementById('total-weeks');
+
+        function recalculate() {
+            const screens = parseInt(screensRange.value, 10);
+            screensVal.textContent = `${screens} экранов`;
+            const extraScreensCost = (screens - 12) * 250;
+
+            let addonsCost = 0;
+            let addonsWeeks = 0;
+            document.querySelectorAll('.addon-check:checked').forEach(cb => {
+                addonsCost += parseInt(cb.dataset.price, 10);
+                addonsWeeks += parseInt(cb.dataset.weeks, 10);
+            });
+
+            const finalPrice = Math.max(4500, basePrice + extraScreensCost + addonsCost);
+            const finalWeeks = Math.max(3, baseWeeks + Math.round((screens - 12) / 6) + addonsWeeks);
+
+            totalPriceEl.textContent = `$${finalPrice.toLocaleString('en-US')}`;
+            totalWeeksEl.textContent = `${finalWeeks} нед.`;
+        }
+
+        document.querySelectorAll('.calc-type-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.calc-type-btn').forEach(b => {
+                    b.classList.remove('active', 'border-2', 'border-purple-500', 'bg-purple-950/50', 'shadow-[0_0_25px_rgba(168,85,247,0.25)]');
+                    b.classList.add('border', 'border-purple-500/25', 'bg-white/5');
+                });
+                btn.classList.remove('border', 'border-purple-500/25', 'bg-white/5');
+                btn.classList.add('active', 'border-2', 'border-purple-500', 'bg-purple-950/50', 'shadow-[0_0_25px_rgba(168,85,247,0.25)]');
+                basePrice = parseInt(btn.dataset.price, 10);
+                baseWeeks = parseInt(btn.dataset.weeks, 10);
+                recalculate();
+            });
+        });
+
+        screensRange.addEventListener('input', recalculate);
+        document.querySelectorAll('.addon-check').forEach(cb => cb.addEventListener('change', recalculate));
+
+        // 4. Фильтрация кейсов
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => {
+                    b.classList.remove('bg-purple-600', 'text-white');
+                    b.classList.add('bg-white/5', 'text-slate-300');
+                });
+                btn.classList.remove('bg-white/5', 'text-slate-300');
+                btn.classList.add('bg-purple-600', 'text-white');
+
+                const filter = btn.dataset.filter;
+                document.querySelectorAll('.case-item').forEach(item => {
+                    item.style.display = (filter === 'all' || item.dataset.category === filter) ? 'flex' : 'none';
+                });
+            });
+        });
+
+        // 5. Интерактивный AI-терминал
+        const terminalAnswers = {
+            stack: "В пакет за $10,000 входит: Frontend на Next.js 15 + TypeScript + Tailwind CSS, Backend на Node.js/Go, база PostgreSQL + Redis, CI/CD пайплайны и деплой в отказоустойчивое облако.",
+            security: "Применяем сквозное TLS 1.3 шифрование, защиту от DDoS на уровне Cloudflare Enterprise, RBAC-ролевую модель доступа и автоматические бэкапы каждые 6 часов.",
+            timeline: "Неделя 1-2: UX-прототипы и UI-дизайн система. Неделя 3-4: Разработка ядра, API и верстка. Неделя 5: Интеграции и нагрузочное тестирование. Неделя 6: Релиз и передача прав."
+        };
+
+        function askTerminal(key) {
+            const out = document.getElementById('terminal-output');
+            const userLine = document.createElement('div');
+            userLine.className = 'text-white';
+            userLine.textContent = `> Запрос: [${key.toUpperCase()}]`;
+            out.appendChild(userLine);
+
+            const botLine = document.createElement('div');
+            botLine.className = 'text-purple-300 pl-3 border-l-2 border-purple-500';
+            botLine.textContent = terminalAnswers[key];
+            out.appendChild(botLine);
+            out.scrollTop = out.scrollHeight;
+        }
+
+        // 6. Обработка формы заявки
+        document.getElementById('lead-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            document.getElementById('form-status').classList.remove('hidden');
+            e.target.reset();
+        });
+    </script>
+</body>
+</html>
